@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ order.token }} · Smart Canteen{% endblock %}
+{% block content %}
+{% set steps = ['Placed', 'Preparing', 'Ready', 'Completed'] %}
+<div class="card center">
+  <p class="muted">Your token number</p>
+  <div class="token big">#{{ order.token }}</div>
+  <p class="muted small">Placed {{ order.created_at|dt }}</p>
+  {% if order.status == 'Cancelled' %}
+    <div class="flash error">This order was cancelled.{% if order.payment_status == 'Refunded' %} Amount refunded to your wallet.{% endif %}</div>
+  {% else %}
+    <div class="steps" id="steps">
+      {% for s in steps %}
+        {% set idx = steps.index(order.status) %}
+        <div class="step {{ 'done' if loop.index0 <= idx else '' }} {{ 'current' if loop.index0 == idx else '' }}"><span class="circle">{{ loop.index }}</span>{{ s }}</div>
+      {% endfor %}
+    </div>
+    <p id="statusText" class="statusText">
+      {% if order.status == 'Placed' %}Waiting for the kitchen to accept your order…
+      {% elif order.status == 'Preparing' %}👨‍🍳 Your food is being prepared.
+      {% elif order.status == 'Ready' %}🎉 Ready! Show token #{{ order.token }} at the counter.
+      {% else %}✅ Completed. Enjoy your meal!{% endif %}
+    </p>
+    <p id="etaText" class="muted {{ '' if eta else 'hidden' }}">⏱ Estimated time: about <b id="etaMin">{{ eta }}</b> min</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Order details</h2>
+  <table class="table">
+    <tbody>
+      {% for i in items %}<tr><td>{{ i.qty }} × {{ i.name }}</td><td class="right">{{ (i.qty * i.price)|inr }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><td><b>Total</b></td><td class="right"><b>{{ order.total|inr }}</b></td></tr></tfoot>
+  </table>
+  <p class="muted small">Payment: {{ order.payment_method|upper }} · {{ order.payment_status }}{% if order.txn_id %} · Txn {{ order.txn_id }}{% endif %}
+  {% if order.payment_method == 'cash' and order.payment_status == 'Pending' %}<br>💵 Please pay {{ order.total|inr }} in cash when you collect your order.{% endif %}
+  {% if order.note %}<br>Note: {{ order.note }}{% endif %}</p>
+  {% if order.status == 'Placed' %}
+  <form method="post" action="{{ url_for('order_cancel', order_id=order.id) }}" onsubmit="return confirm('Cancel this order?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger">Cancel order</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if order.status == 'Completed' %}
+<div class="card">
+  <h2>Your feedback</h2>
+  {% if fb %}
+    <p>{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }}</p>{% if fb.comment %}<p class="muted">“{{ fb.comment }}”</p>{% endif %}
+  {% else %}
+  <form method="post" action="{{ url_for('order_feedback', order_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="stars">
+      {% for n in [5,4,3,2,1] %}<input type="radio" id="r{{ n }}" name="rating" value="{{ n }}" required><label for="r{{ n }}">★</label>{% endfor %}
+    </div>
+    <label>Comments (optional)<input name="comment" maxlength="300" placeholder="How was the food and service?"></label>
+    <button class="btn">Submit feedback</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+<a href="{{ url_for('orders') }}" class="muted">← All orders</a>
+{% endblock %}
+{% block scripts %}
+{% if order.status in ['Placed','Preparing','Ready'] %}
+<script>
+const current = "{{ order.status }}";
+async function poll() {
+  try {
+    const r = await fetch('/api/orders/{{ order.id }}');
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.status !== current) { location.reload(); return; }
+    const eta = document.getElementById('etaMin');
+    if (eta) { eta.textContent = d.eta; document.getElementById('etaText').classList.toggle('hidden', !d.eta); }
+  } catch (e) {}
+}
+setInterval(poll, 4000);
+</script>
+{% endif %}
+{% endblock %}

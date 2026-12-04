@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Menu · Smart Canteen{% endblock %}
+{% block content %}
+<h1>Today's Menu</h1>
+<div class="filters">
+  <input id="search" type="search" placeholder="Search dishes…">
+  <label class="check"><input type="checkbox" id="vegOnly"> 🟢 Veg only</label>
+</div>
+<div class="tabs" id="tabs">
+  <button class="tab active" data-cat="all">All</button>
+  {% for c in CATEGORIES %}<button class="tab" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+</div>
+<div class="grid">
+  {% for i in items %}
+  <div class="item {{ '' if i.available else 'soldout' }}" data-cat="{{ i.category }}" data-veg="{{ i.is_veg }}" data-name="{{ i.name|lower }}">
+    <div class="emoji">{{ i.emoji }}</div>
+    <div class="info">
+      <h3><span class="dot {{ 'veg' if i.is_veg else 'nonveg' }}" title="{{ 'Veg' if i.is_veg else 'Non-veg' }}"></span>{{ i.name }}</h3>
+      <p class="muted small">{{ i.description }}</p>
+      <div class="row"><b>{{ i.price|inr }}</b><span class="muted small">⏱ ~{{ i.prep_minutes }} min</span></div>
+    </div>
+    {% if i.available %}
+      <button class="btn add" data-id="{{ i.id }}">+ Add</button>
+    {% else %}
+      <span class="badge gray">Sold out</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<p id="noResults" class="muted center hidden">No dishes match your search.</p>
+<a href="{{ url_for('cart') }}" class="floatcart">🛒 View cart (<span id="cartCount2">{{ cart_count }}</span>)</a>
+{% endblock %}
+{% block scripts %}
+<script>
+const tabs = document.querySelectorAll('.tab'), items = document.querySelectorAll('.item');
+let cat = 'all';
+function applyFilters() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const veg = document.getElementById('vegOnly').checked;
+  let shown = 0;
+  items.forEach(el => {
+    const ok = (cat === 'all' || el.dataset.cat === cat) && el.dataset.name.includes(q) && (!veg || el.dataset.veg === '1');
+    el.classList.toggle('hidden', !ok); if (ok) shown++;
+  });
+  document.getElementById('noResults').classList.toggle('hidden', shown > 0);
+}
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('active')); t.classList.add('active'); cat = t.dataset.cat; applyFilters();
+}));
+document.getElementById('search').addEventListener('input', applyFilters);
+document.getElementById('vegOnly').addEventListener('change', applyFilters);
+document.querySelectorAll('.add').forEach(b => b.addEventListener('click', async () => {
+  const r = await post('/cart/add', {item_id: b.dataset.id});
+  if (r.ok) {
+    document.getElementById('cartCount').textContent = r.count;
+    document.getElementById('cartCount2').textContent = r.count;
+    toast(r.name + ' added to cart');
+  } else toast(r.error || 'Could not add item');
+}));
+</script>
+{% endblock %}

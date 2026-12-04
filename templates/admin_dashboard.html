@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Smart Canteen{% endblock %}
+{% block content %}
+<div class="row between"><h1>Admin Dashboard</h1><a class="btn ghost" href="{{ url_for('admin_export') }}">⬇ Export orders (CSV)</a></div>
+<div class="stats">
+  <div class="stat"><span>Orders today</span><b>{{ t.c }}</b></div>
+  <div class="stat"><span>Sales today (paid)</span><b>{{ t.paid|inr }}</b></div>
+  <div class="stat"><span>Cash to collect</span><b>{{ t.pending|inr }}</b></div>
+  <div class="stat"><span>Active orders</span><b>{{ active }}</b></div>
+  <div class="stat"><span>Registered students</span><b>{{ students }}</b></div>
+  <div class="stat"><span>Avg. rating</span><b>{{ rating.a if rating.c else '–' }}{% if rating.c %} ★{% endif %}</b></div>
+</div>
+<div class="two">
+  <div class="card">
+    <h2>Sales – last 7 days</h2>
+    {% for d in days %}
+    <div class="bar-row"><span class="lbl">{{ d.label }}</span>
+      <div class="bar"><i style="width: {{ (d.sales / max_sales * 100)|round|int }}%"></i></div>
+      <span class="val">{{ d.sales|inr }} <small class="muted">({{ d.orders }})</small></span></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2>Popular items – last 30 days</h2>
+    {% for p in popular %}
+    <div class="bar-row"><span class="lbl wide">{{ p.name }}</span>
+      <div class="bar alt"><i style="width: {{ (p.qty / max_qty * 100)|round|int }}%"></i></div>
+      <span class="val">{{ p.qty }} sold</span></div>
+    {% else %}<p class="muted">No orders yet.</p>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <h2>Recent feedback</h2>
+  {% for r in reviews %}
+    <p><b>{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</b> · {{ r.name }} · order #{{ r.token }}<br><span class="muted">{{ r.comment or 'No comment' }}</span></p>
+  {% else %}<p class="muted">No feedback yet.</p>{% endfor %}
+</div>
+{% endblock %}

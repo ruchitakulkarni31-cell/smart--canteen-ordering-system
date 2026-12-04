@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My Orders · Smart Canteen{% endblock %}
+{% block content %}
+<h1>My Orders</h1>
+{% if not orders %}
+  <div class="card center"><p>You haven't ordered anything yet.</p><a class="btn" href="{{ url_for('menu') }}">Order now</a></div>
+{% else %}
+<div class="list">
+  {% for o in orders %}
+  <a class="card order-row" href="{{ url_for('order_detail', order_id=o.id) }}">
+    <div><span class="token">#{{ o.token }}</span></div>
+    <div class="grow"><b>{{ o.summary }}</b><div class="muted small">{{ o.created_at|dt }} · {{ o.payment_method|upper }} · {{ o.payment_status }}</div></div>
+    <div class="right"><b>{{ o.total|inr }}</b><br><span class="badge s-{{ o.status|lower }}">{{ o.status }}</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

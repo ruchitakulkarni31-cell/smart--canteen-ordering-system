@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Manage Menu · Smart Canteen{% endblock %}
+{% block content %}
+<div class="row between"><h1>Manage Menu</h1><a class="btn" href="{{ url_for('admin_menu_new') }}">+ Add item</a></div>
+<div class="card scroll">
+  <table class="table">
+    <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Prep</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr>
+        <td>{{ i.emoji }} <span class="dot {{ 'veg' if i.is_veg else 'nonveg' }}"></span>{{ i.name }}</td>
+        <td>{{ i.category }}</td>
+        <td>{{ i.price|inr }}</td>
+        <td>{{ i.prep_minutes }} min</td>
+        <td><span class="badge {{ 'green' if i.available else 'gray' }}">{{ 'Available' if i.available else 'Sold out' }}</span></td>
+        <td class="actions">
+          <a class="btn small ghost" href="{{ url_for('admin_menu_edit', item_id=i.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin_menu_toggle', item_id=i.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small ghost">{{ 'Mark sold out' if i.available else 'Mark available' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_menu_delete', item_id=i.id) }}" class="inline" onsubmit="return confirm('Delete {{ i.name|e }}?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

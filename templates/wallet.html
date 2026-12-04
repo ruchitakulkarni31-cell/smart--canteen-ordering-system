@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Wallet · Smart Canteen{% endblock %}
+{% block content %}
+<h1>Canteen Wallet 👛</h1>
+<div class="card narrow">
+  <p class="muted">Current balance</p>
+  <p class="big">{{ g.user.wallet|inr }}</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Add money (₹10 – ₹2000)<input type="number" name="amount" min="10" max="2000" step="1" required></label>
+    <div class="chips">
+      {% for a in [50, 100, 200, 500] %}<button type="button" class="chip" onclick="this.closest('form').amount.value={{ a }}">₹{{ a }}</button>{% endfor %}
+    </div>
+    <button class="btn block">Add to wallet</button>
+  </form>
+  <p class="muted small">⚠ Demo mode: top-up is simulated. A real deployment would open a payment gateway (e.g. Razorpay) here.</p>
+</div>
+{% endblock %}

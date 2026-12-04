@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Register · Smart Canteen{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Create account</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name<input name="name" value="{{ form.get('name','') }}" required maxlength="60"></label>
+    <label>College email<input type="email" name="email" value="{{ form.get('email','') }}" required></label>
+    <label>USN / Roll number (optional)<input name="usn" value="{{ form.get('usn','') }}" maxlength="20" placeholder="3GN23IS041"></label>
+    <label>Password (min 6 characters)<input type="password" name="password" required minlength="6"></label>
+    <button class="btn block">Register</button>
+  </form>
+  <p class="muted small">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}

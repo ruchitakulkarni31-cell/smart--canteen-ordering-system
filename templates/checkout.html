@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Payment · Smart Canteen{% endblock %}
+{% block content %}
+<h1>Payment 💳</h1>
+<div class="two">
+  <div class="card">
+    <h2>Order summary</h2>
+    <ul class="plain">
+      {% for l in lines %}<li class="row between"><span>{{ l.qty }} × {{ l.item.name }}</span><span>{{ l.sub|inr }}</span></li>{% endfor %}
+    </ul>
+    <hr><div class="row between"><b>Total to pay</b><b class="big">{{ total|inr }}</b></div>
+  </div>
+  <form class="card" method="post" id="payForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Choose payment method</h2>
+    <label class="radio"><input type="radio" name="method" value="upi" checked> 📱 UPI (GPay / PhonePe / Paytm)</label>
+    <div id="upiBox"><input name="upi_id" placeholder="yourname@okaxis" autocomplete="off"></div>
+    <label class="radio"><input type="radio" name="method" value="wallet"> 👛 Canteen Wallet <span class="muted">(balance {{ g.user.wallet|inr }})</span></label>
+    <label class="radio"><input type="radio" name="method" value="cash"> 💵 Pay cash at the counter</label>
+    <label>Note for the kitchen (optional)<input name="note" maxlength="200" placeholder="Less spicy, no onion…"></label>
+    <button class="btn block">Pay &amp; place order</button>
+    <p class="muted small">⚠ Demo mode: UPI and wallet payments are simulated — no real money is charged.</p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const radios = document.querySelectorAll('input[name=method]'), box = document.getElementById('upiBox');
+function sync() { box.classList.toggle('hidden', document.querySelector('input[name=method]:checked').value !== 'upi'); }
+radios.forEach(r => r.addEventListener('change', sync)); sync();
+</script>
+{% endblock %}

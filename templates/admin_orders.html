@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Kitchen Display · Smart Canteen{% endblock %}
+{% block content %}
+<div class="row between"><h1>Kitchen Display 👨‍🍳</h1><span class="muted small">Live · refreshes every 4 seconds <button id="soundBtn" class="btn small ghost">🔔 Sound on</button></span></div>
+<div class="board">
+  <section><h2>New <span class="pill" id="cnt-Placed">0</span></h2><div id="col-Placed" class="col"></div></section>
+  <section><h2>Preparing <span class="pill" id="cnt-Preparing">0</span></h2><div id="col-Preparing" class="col"></div></section>
+  <section><h2>Ready for pickup <span class="pill" id="cnt-Ready">0</span></h2><div id="col-Ready" class="col"></div></section>
+</div>
+<h2>Recently closed</h2>
+<div class="card scroll"><table class="table"><tbody id="recent"></tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const NEXT = {Placed: ['Preparing', '▶ Start preparing'], Preparing: ['Ready', '✔ Mark ready'], Ready: ['Completed', '📦 Handed over']};
+let known = null, soundOn = true;
+document.getElementById('soundBtn').onclick = e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔔 Sound on' : '🔕 Sound off'; };
+function beep() {
+  if (!soundOn) return;
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.1; o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
+}
+function card(o) {
+  const items = o.items.map(i => `<li>${i.qty} × ${esc(i.name)}</li>`).join('');
+  const next = NEXT[o.status];
+  const due = o.payment_status === 'Pending' ? `<span class="badge orange">Cash due ₹${o.total}</span>` : `<span class="badge green">Paid</span>`;
+  return `<div class="ticket">
+    <div class="row between"><span class="token">#${o.token}</span><span class="muted small">${esc(o.time)}</span></div>
+    <div class="small"><b>${esc(o.customer)}</b> ${due}</div>
+    <ul>${items}</ul>
+    ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ''}
+    <div class="row">
+      ${next ? `<button class="btn small" data-act="${o.id}" data-status="${next[0]}">${next[1]}</button>` : ''}
+      ${o.status !== 'Ready' ? `<button class="btn small danger" data-act="${o.id}" data-status="Cancelled">Cancel</button>` : ''}
+    </div></div>`;
+}
+async function refresh() {
+  try {
+    const r = await fetch('/api/admin/orders'); if (!r.ok) return;
+    const d = await r.json();
+    ['Placed', 'Preparing', 'Ready'].forEach(s => {
+      const list = d.active.filter(o => o.status === s);
+      document.getElementById('col-' + s).innerHTML = list.map(card).join('') || '<p class="muted small">No orders</p>';
+      document.getElementById('cnt-' + s).textContent = list.length;
+    });
+    const ids = new Set(d.active.map(o => o.id));
+    if (known !== null && [...ids].some(id => !known.has(id))) { beep(); toast('New order received!'); }
+    known = ids;
+    document.getElementById('recent').innerHTML = d.recent.map(o =>
+      `<tr><td><b>#${o.token}</b></td><td>${esc(o.customer)}</td><td>${o.items.map(i => i.qty + '×' + esc(i.name)).join(', ')}</td><td>₹${o.total}</td><td><span class="badge s-${o.status.toLowerCase()}">${o.status}</span></td></tr>`
+    ).join('') || '<tr><td class="muted">Nothing yet</td></tr>';
+  } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.status === 'Cancelled' && !confirm('Cancel this order? Paid amounts are refunded to the student wallet.')) return;
+  b.disabled = true;
+  const r = await post('/admin/orders/' + b.dataset.act + '/status', {status: b.dataset.status});
+  if (!r.ok) toast(r.error || 'Failed'); refresh();
+});
+refresh(); setInterval(refresh, 4000);
+</script>
+{% endblock %}

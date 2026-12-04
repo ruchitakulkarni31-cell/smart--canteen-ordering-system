@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add' if is_new else 'Edit' }} item · Smart Canteen{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>{{ 'Add menu item' if is_new else 'Edit menu item' }}</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Name<input name="name" value="{{ item.get('name','') }}" required maxlength="60"></label>
+    <label>Category
+      <select name="category">{% for c in CATEGORIES %}<option {{ 'selected' if item.get('category') == c }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <div class="two-small">
+      <label>Price (₹)<input type="number" name="price" min="1" max="5000" step="1" value="{{ item.get('price','') }}" required></label>
+      <label>Prep time (min)<input type="number" name="prep_minutes" min="1" max="60" value="{{ item.get('prep_minutes',5) }}"></label>
+      <label>Emoji<input name="emoji" value="{{ item.get('emoji','🍽️') }}" maxlength="4"></label>
+    </div>
+    <label>Description<input name="description" value="{{ item.get('description','') }}" maxlength="120"></label>
+    <label class="check"><input type="checkbox" name="is_veg" {{ 'checked' if item.get('is_veg') }}> 🟢 Vegetarian</label>
+    <label class="check"><input type="checkbox" name="available" {{ 'checked' if item.get('available') }}> Available today</label>
+    <div class="row"><button class="btn">Save</button><a class="btn ghost" href="{{ url_for('admin_menu') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
